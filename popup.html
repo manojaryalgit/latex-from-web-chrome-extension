@@ -2,10 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <!-- Google Fonts: Rowdies and Montserrat -->
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Rowdies:wght@400;700&display=swap" rel="stylesheet">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LaTeX From Web</title>
   <style>
     * {
@@ -19,18 +16,18 @@
     }
 
     body {
-      font-family: 'Montserrat', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: linear-gradient(135deg, #0d0d0d, #1c1c1c);
       color: #f1f1f1;
       width: 320px;
       min-height: fit-content;
       max-height: 600px;
-      padding: 24px 20px;
+      padding: 22px 20px 18px;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Custom scrollbar styling */
     body::-webkit-scrollbar {
       width: 6px;
     }
@@ -51,7 +48,7 @@
 
     .header {
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .logo {
@@ -88,8 +85,8 @@
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
-      padding: 16px;
-      margin: 16px 0;
+      padding: 15px;
+      margin: 14px 0;
       backdrop-filter: blur(10px);
     }
 
@@ -97,7 +94,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .toggle-info h3 {
@@ -108,6 +105,7 @@
     .toggle-info p {
       font-size: 11px;
       color: #999;
+      margin-top: 2px;
     }
 
     .toggle-switch {
@@ -119,6 +117,7 @@
       cursor: pointer;
       position: relative;
       transition: background 0.3s;
+      flex-shrink: 0;
     }
 
     .toggle-switch.active {
@@ -165,7 +164,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .stat-card {
@@ -189,7 +188,7 @@
     }
 
     .features {
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .feature-item {
@@ -211,42 +210,108 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
-.feature-item-Note {
-  display: flex;
-  align-items: flex-start;  /* aligns icon top with multiline text */
-  gap: 10px;
-  font-size: 13px;
-  color: #ff5555;  /* slightly brighter teal */
-  margin: 6px 0;
-  font-style: bold;
-  line-height: 1.3;
-}
+    /* Collapsible Settings Panel */
+    .settings-panel {
+      display: none;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
 
-.feature-icon-Note {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  background: #223; /* deep blue as in your main theme */
-  color: #ff5555;      /* softer red for warning */
-  font-weight: 700;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+    .settings-panel.open {
+      display: block;
+    }
+
+    .settings-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #00d8d6;
+      margin-bottom: 8px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .setting-label {
+      font-size: 12px;
+      color: #e5e5e5;
+      font-weight: 500;
+    }
+
+    .setting-sub {
+      font-size: 10px;
+      color: #999;
+      margin-top: 2px;
+    }
+
+    .setting-select {
+      background: #1a1a1a;
+      color: #f1f1f1;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .setting-select:focus {
+      border-color: #00d8d6;
+    }
+
+    .setting-checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: #0098a6;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .reset-link {
+      background: none;
+      border: 1px solid rgba(255, 85, 85, 0.35);
+      color: #ff7b7b;
+      font-size: 11px;
+      font-family: inherit;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .reset-link:hover {
+      background: rgba(255, 85, 85, 0.14);
+    }
 
     .action-buttons {
       display: flex;
       gap: 10px;
-      margin-top: 16px;
+      margin-top: 14px;
     }
 
     .btn {
       flex: 1;
       padding: 10px 14px;
       font-size: 12px;
+      font-family: inherit;
       border-radius: 8px;
       text-align: center;
       cursor: pointer;
@@ -274,14 +339,15 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.08);
+    .btn-secondary:hover,
+    .btn-secondary.active {
+      background: rgba(255, 255, 255, 0.1);
       color: white;
     }
 
     .footer {
       text-align: center;
-      margin-top: 20px;
+      margin-top: 18px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       padding-top: 12px;
     }
@@ -293,28 +359,33 @@
 
     .author {
       font-size: 11px;
-      color: #c7c7c7!important;
+      color: #c7c7c7 !important;
       margin-top: 2px;
     }
 
     .author-link {
-  font-weight: 600;
-  text-decoration: none;
-  background: linear-gradient(135deg, #006586, #004b5c);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  transition: opacity 0.25s ease, text-shadow 0.25s ease;
-  text-shadow: 0 0 1px rgba(0, 255, 200, 0.2);
-}
+      font-weight: 600;
+      text-decoration: none;
+      background: linear-gradient(135deg, #0098a6, #00e1ff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      transition: opacity 0.25s ease, text-shadow 0.25s ease;
+      text-shadow: 0 0 1px rgba(0, 255, 200, 0.2);
+    }
 
-.author-link:hover {
-  opacity: 0.85;
-  text-shadow: 0 0 3px rgba(0, 137, 107, 0.3);
-}
+    .author-link:hover {
+      opacity: 0.85;
+      text-shadow: 0 0 3px rgba(0, 137, 107, 0.3);
+    }
 
-
+    .feedback-note {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #c7c7c7;
+    }
   </style>
 </head>
 <body>
@@ -330,13 +401,13 @@
         <h3>Extension Status</h3>
         <p>Enable or disable LaTeX copying</p>
       </div>
-      <div class="toggle-switch" id="toggleSwitch">
+      <div class="toggle-switch" id="toggleSwitch" role="switch" tabindex="0" aria-checked="true" aria-label="Toggle LaTeX From Web">
         <div class="toggle-slider"></div>
       </div>
     </div>
     <div class="status" id="status">
       <div class="status-dot"></div>
-      <span id="statusText">Disabled</span>
+      <span id="statusText">Active</span>
     </div>
   </div>
 
@@ -351,46 +422,77 @@
     </div>
   </div>
 
-  <div class="features">
-    <div class="feature-item">
-      <div class="feature-icon">-</div>
-      <span>Supports Wikipedia, SE, arXiv, and more</span>
+  <!-- Collapsible Settings Panel -->
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-title">Preferences</div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Copy Format</div>
+        <div class="setting-sub">Default $$...$$ works in Overleaf</div>
+      </div>
+      <select class="setting-select" id="copyFormatSelect">
+        <option value="double">$$...$$ (Overleaf)</option>
+        <option value="auto">Smart ($ / $$)</option>
+        <option value="single">$...$ (Inline)</option>
+        <option value="latex">\(...\) / \[...\]</option>
+        <option value="raw">Raw (no $)</option>
+      </select>
     </div>
-    <div class="feature-item">
-      <div class="feature-icon">-</div>
-      <span>KaTeX & MathJax compatible</span>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Clean \displaystyle</div>
+        <div class="setting-sub">Strip Wikipedia style wrapper</div>
+      </div>
+      <input type="checkbox" class="setting-checkbox" id="cleanDisplaystyleCheck" checked />
     </div>
-    <div class="feature-item">
-      <div class="feature-icon">-</div>
-      <span>Smart equation detection</span>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Click Equation to Copy</div>
+        <div class="setting-sub">Copy immediately on click while hovering</div>
+      </div>
+      <input type="checkbox" class="setting-checkbox" id="clickToCopyCheck" checked />
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Usage Stats</div>
+        <div class="setting-sub">Stored locally on your device</div>
+      </div>
+      <button type="button" class="reset-link" id="resetStatsBtn">Reset</button>
     </div>
   </div>
 
-    <div class="features">
-    <div class="feature-item-Note">
-      <div class="feature-icon-Note">!</div>
-      <span>Wait a few seconds to load LaTeX code before copying.</span>
+  <div class="features" id="featuresList">
+    <div class="feature-item">
+      <div class="feature-icon">-</div>
+      <span>Wikipedia, SE, arXiv, GitHub &amp; AI chats</span>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">-</div>
+      <span>KaTeX, MathJax v2/v3/v4 &amp; MathML</span>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">-</div>
+      <span>Overleaf-ready $$...$$ equation copy</span>
     </div>
   </div>
 
   <div class="action-buttons">
-    <button class="btn btn-primary" id="testBtn">Test Page</button>
-    <button class="btn btn-secondary" id="settingsBtn">Settings</button>
+    <button type="button" class="btn btn-primary" id="testBtn">Test Page</button>
+    <button type="button" class="btn btn-secondary" id="settingsBtn">Settings</button>
   </div>
 
-<div class="footer">
-  <div class="version">Version 1.1</div>
-  <div class="author">
-    Developed by 
-    <a href="https://www.linkedin.com/in/maryalnp/" target="_blank" rel="noopener noreferrer" class="author-link">
-      Manoj Aryal
-    </a><br>
-    <span style="display: inline-block; margin-top: 6px; font-size: 11px; color: #c7c7c7;">
-      Have suggestions or found a bug? Feel free to reach out!
-    </span>
+  <div class="footer">
+    <div class="version">Version 2.0.1</div>
+    <div class="author">
+      Developed by
+      <a href="https://www.linkedin.com/in/maryalnp/" target="_blank" rel="noopener noreferrer" class="author-link">
+        Manoj Aryal
+      </a><br>
+      <span class="feedback-note">
+        Have suggestions or found a bug? Feel free to reach out!
+      </span>
+    </div>
   </div>
-</div>
-
 
   <script src="popup.js"></script>
 </body>

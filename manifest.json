@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
   "name": "LaTeX From Web",
-  "version": "1.1",
-  "description": "Copy LaTeX formulas from web page with a hover and click.",
-  "permissions": ["activeTab", "clipboardWrite", "storage"],
-  "host_permissions": ["<all_urls>"],
+  "version": "2.0.1",
+  "description": "Hover and click to copy LaTeX equations directly from webpages.",
+  "permissions": [
+    "storage",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -20,10 +25,25 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "css": ["styles.css"],
-      "run_at": "document_end"
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "mathjax-bridge.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
     }
   ],
   "icons": {
@@ -32,5 +52,5 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "minimum_chrome_version": "88"
+  "minimum_chrome_version": "111"
 }

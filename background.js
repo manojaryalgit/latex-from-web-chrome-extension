@@ -1,71 +1,87 @@
-// background.js - LaTeX From Web Extension Background Script
+// background.js - LaTeX From Web v2.0.0 Background Service Worker / Event Page
 
-// Cross-browser compatibility
-const browser = chrome || browser;
+const extApi = globalThis.browser ?? globalThis.chrome;
 
-browser.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') {
-    // First time installation
-    browser.storage.sync.set({
-      extensionEnabled: true,
-      installDate: new Date().toISOString()
-    });
-    
-    // Open welcome/tutorial page
-    browser.tabs.create({
-      url: 'https://en.wikipedia.org/wiki/Quadratic_formula',
-      active: true
-    });
-    
-    // Show notification
-    if (browser.notifications) {
-      browser.notifications.create({
-        type: 'basic',
-        iconUrl: 'icons/icon48.png',
-        title: 'LaTeX From Web Installed!',
-        message: 'Hover over any math equation to copy its LaTeX code. Click the extension icon to toggle on/off.'
+const DEFAULT_SETTINGS = {
+  extensionEnabled: true,
+  copyFormat: 'double',
+  cleanDisplaystyle: true,
+  clickToCopy: true
+};
+
+// Initialize defaults on install & preserve existing settings on update
+extApi.runtime.onInstalled.addListener(async (details) => {
+  try {
+    if (details.reason === 'install') {
+      await extApi.storage.sync.set({
+        ...DEFAULT_SETTINGS,
+        installDate: new Date().toISOString()
       });
+
+      await extApi.tabs.create({
+        url: 'https://en.wikipedia.org/wiki/Quadratic_formula',
+        active: true
+      });
+    } else if (details.reason === 'update') {
+      const existing = await extApi.storage.sync.get(Object.keys(DEFAULT_SETTINGS));
+      const toSet = {};
+      for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+        if (existing[key] === undefined) {
+          toSet[key] = value;
+        }
+      }
+      if (Object.keys(toSet).length > 0) {
+        await extApi.storage.sync.set(toSet);
+      }
     }
+  } catch (_) {
+    // Ignore storage/tab errors on install
   }
 });
 
 // Handle messages from popup and content scripts
-browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === 'getStats') {
-    // Return current stats
-    browser.storage.local.get(null, (result) => {
-      const today = new Date().toDateString();
-      const todayKey = `stats_${today}`;
-      sendResponse({
-        copiedToday: result[todayKey] || 0,
-        sitesVisited: Object.keys(result.sitesVisited || {}).length
-      });
-    });
-    return true; // Keep message channel open
+extApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.action === 'getStats') {
+    (async () => {
+      try {
+        const result = await extApi.storage.local.get(null);
+        const today = new Date().toDateString();
+        const todayKey = `stats_${today}`;
+        sendResponse({
+          copiedToday: result[todayKey] || 0,
+          sitesVisited: Object.keys(result.sitesVisited || {}).length
+        });
+      } catch (_) {
+        sendResponse({ copiedToday: 0, sitesVisited: 0 });
+      }
+    })();
+    return true;
   }
 });
 
-// Clean up old stats (keep only last 30 days)
-if (browser.runtime.onStartup) {
-  browser.runtime.onStartup.addListener(() => {
-    browser.storage.local.get(null, (result) => {
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      
+// Clean up stats older than 30 days on browser startup
+if (extApi.runtime.onStartup) {
+  extApi.runtime.onStartup.addListener(async () => {
+    try {
+      const result = await extApi.storage.local.get(null);
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 30);
+
       const keysToRemove = [];
-      Object.keys(result).forEach(key => {
+      for (const key of Object.keys(result)) {
         if (key.startsWith('stats_')) {
-          const dateStr = key.replace('stats_', '');
-          const date = new Date(dateStr);
-          if (date < thirtyDaysAgo) {
+          const date = new Date(key.slice('stats_'.length));
+          if (!Number.isNaN(date.getTime()) && date < cutoff) {
             keysToRemove.push(key);
           }
         }
-      });
-      
-      if (keysToRemove.length > 0) {
-        browser.storage.local.remove(keysToRemove);
       }
-    });
+
+      if (keysToRemove.length > 0) {
+        await extApi.storage.local.remove(keysToRemove);
+      }
+    } catch (_) {
+      // Ignore cleanup errors
+    }
   });
 }

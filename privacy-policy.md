@@ -1,16 +1,16 @@
 # Privacy Policy for LaTeX From Web
 
-Effective Date: June 2, 2025
+Effective Date: December 18, 2026
 
 ## Overview
 
-“LaTeX From Web” is a browser extension developed to help users copy LaTeX code from rendered math expressions on websites like Wikipedia, Stack Exchange, arXiv, and any platform using MathJax or KaTeX.
+“LaTeX From Web” is a browser extension developed to help users copy LaTeX code from rendered math expressions on websites like Wikipedia, Stack Exchange, arXiv, GitHub, Notion, ChatGPT, Claude, Gemini, and any platform using MathJax, KaTeX, or MathML.
 
 We are committed to protecting your privacy. This policy outlines what data is (and is not) collected and how your information is handled.
 
 ## What Information We Collect
 
-We do **not** collect any of the following:
+We do **not** collect, transmit, or share any of the following:
 
 - **Personally Identifiable Information** (e.g., name, email, IP address)
 - **Authentication Information** (e.g., passwords or tokens)
@@ -20,31 +20,25 @@ We do **not** collect any of the following:
 
 ## Local Storage
 
-We may use the browser's local storage to save:
+The extension uses browser storage (`storage.sync` and `storage.local`) solely to save:
 
-- Whether the extension is enabled/disabled
-- The number of times LaTeX is copied (purely for local usage statistics)
+- Whether the extension is enabled or disabled
+- Your formatting preferences (delimiter style, `\displaystyle` cleanup, Alt+Click shortcut)
+- Local usage statistics (daily copy count and count of unique sites used)
 
-This data is stored **locally** in your browser and is **not transmitted** anywhere.
+All data remains strictly within your browser and is never transmitted to any external server.
 
 ## Permissions
 
-The extension uses the following permissions:
+The extension uses minimal permissions strictly required for its single purpose:
 
-- `activeTab`: To access and parse content on the active page.
-- `clipboardWrite`: To copy LaTeX code directly to the clipboard.
-- `storage`: To locally save user preferences.
-- Host access (`<all_urls>`): To function across any site that renders LaTeX.
+- `storage`: To save user preferences and local statistics.
+- `clipboardWrite`: To copy LaTeX code to your clipboard.
+- Host access (`<all_urls>`): To detect and extract equations on any webpage you visit.
 
-These permissions are strictly necessary to achieve the single purpose of the extension.
+## No Remote Code or External Requests
 
-## No Data Sharing
-
-We do **not** collect, sell, or share any user data with third parties.
-
-## No Remote Code
-
-All functionality is bundled with the extension package. We do **not** use any form of remote code (such as eval, CDN scripts, or WebAssembly from third-party sources).
+All code, styles, and fonts are local and bundled with the extension package. The extension makes zero external network requests.
 
 ## Contact
 
@@ -55,4 +49,4 @@ Email: maryalnp@gmail.com
 
 ---
 
-_Last updated: June 2, 2025_
+_Last updated: December 18, 2026_

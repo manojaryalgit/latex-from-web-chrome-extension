@@ -1,12 +1,19 @@
-// popup.js - Modern LaTeX Extension Popup Controller
+// popup.js - LaTeX From Web v2.0.0 Popup Controller
 
-// Cross-browser compatibility
-const browser = chrome || browser;
+const extApi = globalThis.browser ?? globalThis.chrome;
+
+const DEFAULT_SETTINGS = {
+  extensionEnabled: true,
+  copyFormat: 'double',
+  cleanDisplaystyle: true,
+  clickToCopy: true
+};
 
 class PopupController {
   constructor() {
-    this.isEnabled = true;
+    this.settings = { ...DEFAULT_SETTINGS };
     this.stats = { copiedToday: 0, sitesVisited: 0 };
+    this.settingsOpen = false;
     this.init();
   }
 
@@ -15,35 +22,56 @@ class PopupController {
     this.setupEventListeners();
     this.setupMessageListener();
     this.updateUI();
-    this.loadStats();
+    await this.loadStats();
   }
 
   async loadSettings() {
     try {
-      const result = await browser.storage.sync.get(['extensionEnabled', 'stats']);
-      this.isEnabled = result.extensionEnabled !== false; // default to true
-      this.stats = result.stats || { copiedToday: 0, sitesVisited: 0 };
-    } catch (error) {
-      this.isEnabled = true;
+      const result = await extApi.storage.sync.get([...Object.keys(DEFAULT_SETTINGS), 'copyFormatUserSet']);
+      this.settings = {
+        extensionEnabled: result.extensionEnabled !== false,
+        copyFormat: result.copyFormatUserSet ? (result.copyFormat || DEFAULT_SETTINGS.copyFormat) : DEFAULT_SETTINGS.copyFormat,
+        cleanDisplaystyle: result.cleanDisplaystyle !== false,
+        clickToCopy: result.clickToCopy !== false
+      };
+    } catch (_) {
+      try {
+        const result = await extApi.storage.local.get([...Object.keys(DEFAULT_SETTINGS), 'copyFormatUserSet']);
+        this.settings = {
+          extensionEnabled: result.extensionEnabled !== false,
+          copyFormat: result.copyFormatUserSet ? (result.copyFormat || DEFAULT_SETTINGS.copyFormat) : DEFAULT_SETTINGS.copyFormat,
+          cleanDisplaystyle: result.cleanDisplaystyle !== false,
+          clickToCopy: result.clickToCopy !== false
+        };
+      } catch (__) {
+        this.settings = { ...DEFAULT_SETTINGS };
+      }
     }
   }
 
-  async saveSettings() {
+  async saveSettings(extra = {}) {
+    const payload = { ...this.settings, ...extra };
     try {
-      await browser.storage.sync.set({
-        extensionEnabled: this.isEnabled,
-        stats: this.stats
-      });
-    } catch (error) {
-      // Fallback to local storage if sync fails
+      await extApi.storage.sync.set(payload);
+    } catch (_) {
       try {
-        await browser.storage.local.set({
-          extensionEnabled: this.isEnabled,
-          stats: this.stats
-        });
-      } catch (localError) {
-        // Silent fail for cross-browser compatibility
+        await extApi.storage.local.set(payload);
+      } catch (__) {
+        // Ignore storage write errors
       }
+    }
+
+    // Also notify the active tab directly for immediate response
+    try {
+      const [tab] = await extApi.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) {
+        await extApi.tabs.sendMessage(tab.id, {
+          action: 'updateSettings',
+          settings: this.settings
+        });
+      }
+    } catch (_) {
+      // Content script may not be injected on special pages (chrome://, about:, etc.)
     }
   }
 
@@ -51,134 +79,171 @@ class PopupController {
     const toggleSwitch = document.getElementById('toggleSwitch');
     const testBtn = document.getElementById('testBtn');
     const settingsBtn = document.getElementById('settingsBtn');
+    const copyFormatSelect = document.getElementById('copyFormatSelect');
+    const cleanDisplaystyleCheck = document.getElementById('cleanDisplaystyleCheck');
+    const clickToCopyCheck = document.getElementById('clickToCopyCheck');
+    const resetStatsBtn = document.getElementById('resetStatsBtn');
 
     toggleSwitch?.addEventListener('click', () => this.toggleExtension());
-    testBtn?.addEventListener('click', () => this.openTestPage());
-    settingsBtn?.addEventListener('click', () => this.openSettings());
-
-    document.addEventListener('keydown', (e) => {
-      if ((e.key === ' ' || e.key === 'Enter') && e.target === toggleSwitch) {
+    toggleSwitch?.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         this.toggleExtension();
       }
     });
+
+    testBtn?.addEventListener('click', () => this.openTestPage());
+    settingsBtn?.addEventListener('click', () => this.toggleSettingsPanel());
+
+    copyFormatSelect?.addEventListener('change', async (e) => {
+      this.settings.copyFormat = e.target.value;
+      await this.saveSettings({ copyFormatUserSet: true });
+    });
+
+    cleanDisplaystyleCheck?.addEventListener('change', async (e) => {
+      this.settings.cleanDisplaystyle = e.target.checked;
+      await this.saveSettings();
+    });
+
+    clickToCopyCheck?.addEventListener('change', async (e) => {
+      this.settings.clickToCopy = e.target.checked;
+      await this.saveSettings();
+    });
+
+    resetStatsBtn?.addEventListener('click', () => this.resetStats());
   }
 
   async toggleExtension() {
-    const toggleSwitch = document.getElementById('toggleSwitch');
-    const status = document.getElementById('status');
-
-    toggleSwitch.style.pointerEvents = 'none';
-    toggleSwitch.style.opacity = '0.7';
-
-    this.isEnabled = !this.isEnabled;
-
-    try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab) {
-        await chrome.tabs.sendMessage(tab.id, {
-          action: 'toggleExtension',
-          enabled: this.isEnabled
-        });
-      }
-    } catch (error) {
-      // Content script not ready - silent fail
-    }
-
+    this.settings.extensionEnabled = !this.settings.extensionEnabled;
+    this.updateUI();
     await this.saveSettings();
+  }
 
-    setTimeout(() => {
-      this.updateUI();
-      toggleSwitch.style.pointerEvents = 'auto';
-      toggleSwitch.style.opacity = '1';
-    }, 150);
+  toggleSettingsPanel() {
+    this.settingsOpen = !this.settingsOpen;
+    const panel = document.getElementById('settingsPanel');
+    const features = document.getElementById('featuresList');
+    const settingsBtn = document.getElementById('settingsBtn');
+
+    panel?.classList.toggle('open', this.settingsOpen);
+    if (features) {
+      features.style.display = this.settingsOpen ? 'none' : 'block';
+    }
+    settingsBtn?.classList.toggle('active', this.settingsOpen);
+    if (settingsBtn) {
+      settingsBtn.textContent = this.settingsOpen ? 'Done' : 'Settings';
+    }
   }
 
   updateUI() {
     const toggleSwitch = document.getElementById('toggleSwitch');
     const status = document.getElementById('status');
     const statusText = document.getElementById('statusText');
+    const copyFormatSelect = document.getElementById('copyFormatSelect');
+    const cleanDisplaystyleCheck = document.getElementById('cleanDisplaystyleCheck');
+    const clickToCopyCheck = document.getElementById('clickToCopyCheck');
 
-    if (this.isEnabled) {
-      toggleSwitch.classList.add('active');
-      status.classList.add('active');
-      statusText.textContent = 'Active';
-    } else {
-      toggleSwitch.classList.remove('active');
-      status.classList.remove('active');
-      statusText.textContent = 'Disabled';
+    const enabled = this.settings.extensionEnabled;
+    toggleSwitch?.classList.toggle('active', enabled);
+    toggleSwitch?.setAttribute('aria-checked', String(enabled));
+    status?.classList.toggle('active', enabled);
+    if (statusText) {
+      statusText.textContent = enabled ? 'Active' : 'Disabled';
     }
 
-    document.getElementById('copiedCount').textContent = this.stats.copiedToday;
-    document.getElementById('sitesCount').textContent = this.stats.sitesVisited;
+    if (copyFormatSelect) copyFormatSelect.value = this.settings.copyFormat;
+    if (cleanDisplaystyleCheck) cleanDisplaystyleCheck.checked = this.settings.cleanDisplaystyle;
+    if (clickToCopyCheck) clickToCopyCheck.checked = this.settings.clickToCopy;
+
+    const copiedEl = document.getElementById('copiedCount');
+    const sitesEl = document.getElementById('sitesCount');
+    if (copiedEl) copiedEl.textContent = String(this.stats.copiedToday);
+    if (sitesEl) sitesEl.textContent = String(this.stats.sitesVisited);
   }
 
   async loadStats() {
     try {
       const today = new Date().toDateString();
-      const result = await chrome.storage.local.get([`stats_${today}`, 'sitesVisited']);
-      this.stats.copiedToday = result[`stats_${today}`] || 0;
+      const todayKey = `stats_${today}`;
+      const result = await extApi.storage.local.get([todayKey, 'sitesVisited']);
+      this.stats.copiedToday = result[todayKey] || 0;
       this.stats.sitesVisited = Object.keys(result.sitesVisited || {}).length;
       this.updateUI();
-    } catch (error) {
-      // Stats not available - silent fail
+    } catch (_) {
+      // Ignore stats errors
+    }
+  }
+
+  async resetStats() {
+    const resetBtn = document.getElementById('resetStatsBtn');
+    try {
+      const all = await extApi.storage.local.get(null);
+      const keysToRemove = Object.keys(all).filter(
+        (k) => k.startsWith('stats_') || k === 'sitesVisited'
+      );
+      if (keysToRemove.length > 0) {
+        await extApi.storage.local.remove(keysToRemove);
+      }
+      this.stats = { copiedToday: 0, sitesVisited: 0 };
+      this.updateUI();
+      if (resetBtn) {
+        resetBtn.textContent = 'Cleared!';
+        setTimeout(() => {
+          resetBtn.textContent = 'Reset';
+        }, 1200);
+      }
+    } catch (_) {
+      // Ignore
     }
   }
 
   async openTestPage() {
     const testBtn = document.getElementById('testBtn');
-    const originalText = testBtn.innerHTML;
+    const originalText = testBtn?.textContent || 'Test Page';
 
-    testBtn.innerHTML = '<span class="pulse">🔄</span> Opening...';
-    testBtn.disabled = true;
+    if (testBtn) {
+      testBtn.textContent = 'Opening...';
+      testBtn.disabled = true;
+    }
 
     try {
-      await chrome.tabs.create({
+      await extApi.tabs.create({
         url: 'https://en.wikipedia.org/wiki/Quadratic_formula',
         active: true
       });
-
       setTimeout(() => window.close(), 100);
-    } catch (error) {
-      testBtn.innerHTML = '<span>❌</span> Error';
-      setTimeout(() => {
-        testBtn.innerHTML = originalText;
-        testBtn.disabled = false;
-      }, 2000);
+    } catch (_) {
+      if (testBtn) {
+        testBtn.textContent = 'Error';
+        setTimeout(() => {
+          testBtn.textContent = originalText;
+          testBtn.disabled = false;
+        }, 1500);
+      }
     }
   }
 
-  async openSettings() {
-    const settingsBtn = document.getElementById('settingsBtn');
-    const originalText = settingsBtn.innerHTML;
-
-    settingsBtn.innerHTML = 'Coming Soon...';
-    settingsBtn.disabled = true;
-
-    setTimeout(() => {
-      settingsBtn.innerHTML = originalText;
-      settingsBtn.disabled = false;
-    }, 1500);
-  }
-
   setupMessageListener() {
-    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (message.action === 'updateStats') {
-        this.stats.copiedToday = message.copiedToday || this.stats.copiedToday;
+    extApi.runtime.onMessage.addListener((message) => {
+      if (message?.action === 'updateStats') {
+        if (typeof message.copiedToday === 'number') {
+          this.stats.copiedToday = message.copiedToday;
+        }
+        if (typeof message.sitesVisited === 'number') {
+          this.stats.sitesVisited = message.sitesVisited;
+        }
         this.updateUI();
       }
     });
   }
 }
 
-// Instantiate only once
 let popupController = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   popupController = new PopupController();
 });
 
-// Only refresh stats, don't reinitialize controller
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && popupController) {
     popupController.loadStats();
